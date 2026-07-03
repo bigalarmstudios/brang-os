@@ -21,7 +21,7 @@ CATALOG_URL = "https://raw.githubusercontent.com/bigalarmstudios/brang-applicati
 
 admin_user_screen = [pygame.Rect(200, 300, 300, 300)]
 extra_background_box = [pygame.Rect(210, 80, 1500, 900)]
-appstore_openagain_box = [pygame.Rect(1150, 85, 100, 100)]
+appstore_openagain_box = [pygame.Rect(1150, 85, 250, 60)]
 
 desktop            = True
 running            = True
@@ -39,6 +39,7 @@ RED    = (255, 0, 0)
 LIGHT_BLUE = (45, 210, 255)
 APPSTORE_BLUE = (52, 199, 255)
 APPEDGE = (150, 150, 150)
+BLACK = (0, 0, 0)
 
 width, height = 1920, 1080
 
@@ -164,16 +165,52 @@ def check_app_handover():
         except Exception as e:
             print(f"[OS HANDOVER ERROR] {e}")
 
+def open_store_window():
+    global desktop, storeOpened
+    storeOpened = True
+    desktop = False
+    subprocess.Popen(["start", "cmd", "/c", "python", FETCH_SCRIPT_PATH], shell=True)
+
+
+def handle_store_click(mx, my):
+    if pygame.Rect(20, 20, 100, 50).collidepoint(mx, my):
+        return "back"
+    if appstore_openagain_box[0].collidepoint(mx, my):
+        open_store_window()
+        return "reopen"
+    return None
+
 def draw_app(screen, x, y, title):
     pygame.draw.rect(screen, APPSTORE_BLUE, (x, y, 100, 100))
     pygame.draw.rect(screen, APPEDGE, (x, y, 10, 100))
     pygame.draw.rect(screen, APPEDGE, (x, y, 100, 10))
     pygame.draw.rect(screen, APPEDGE, (x + 90, y, 10, 100))
     pygame.draw.rect(screen, APPEDGE, (x, y + 90, 100, 10))
-    
-    display_title = title if len(title) <= 12 else title[:10] + ".."
-    text_surface = font.render(display_title, True, WHITE)
-    screen.blit(text_surface, (x, y + 110))
+
+    words = title.split()
+    if not words:
+        return
+
+    lines = []
+    current_line = ""
+    for word in words:
+        test_line = f"{current_line} {word}".strip()
+        if len(test_line) <= 12:
+            current_line = test_line
+        else:
+            if current_line:
+                lines.append(current_line)
+            current_line = word
+    if current_line:
+        lines.append(current_line)
+
+    if len(lines) == 1:
+        text_surface = font.render(lines[0], True, WHITE)
+        screen.blit(text_surface, (x + 5, y + 110))
+    else:
+        for index, line in enumerate(lines[:2]):
+            text_surface = font.render(line, True, WHITE)
+            screen.blit(text_surface, (x + 5, y + 110 + (index * 24)))
 
 while running:
     mouse_x, mouse_y = pygame.mouse.get_pos()
@@ -208,15 +245,14 @@ while running:
                         store_rect = pygame.Rect(app["x"], app["y"], 100, 100)
                         if store_rect.collidepoint(mx, my):
                             if app["name"] == "Big Alarm Store":
-                                storeOpened = True
-                                desktop = False
-                                subprocess.Popen(["start", "cmd", "/c", "python", FETCH_SCRIPT_PATH], shell=True)
+                                open_store_window()
                             else:
                                 launch_app_by_name(app["name"])
                             break
             
             elif storeOpened:
-                if pygame.Rect(20, 20, 100, 50).collidepoint(mx, my):
+                clicked_action = handle_store_click(mx, my)
+                if clicked_action == "back":
                     desktop = True
                     storeOpened = False
                     
@@ -238,9 +274,9 @@ while running:
         screen.blit(font.render("Big Alarm Store", True, WHITE), (850, 60))
         pygame.draw.rect(screen, RED, (20, 20, 100, 50))
         screen.blit(font.render("Back", True, WHITE), (45, 30))
-        screen.blit(appslist_font.render("Please wait... The selection menu is starting.", True, WHITE), (100, 150))
-        pygame.draw.rect(screen, WHITE, appstore_openagain_box[0])
-        screen.blit(appslist_font.render("Open Store Again", True, WHITE), (1300, 120))
+        screen.blit(appslist_font.render("press the 'open store' button to browse apps", True, WHITE), (100, 150))
+        pygame.draw.rect(screen, BLACK, appstore_openagain_box[0])
+        screen.blit(appslist_font.render("Open Store", True, WHITE), (1180, 100))
         pygame.draw.rect(screen, BLUE, player)
         
     elif active_app is not None:

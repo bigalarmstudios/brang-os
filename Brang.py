@@ -174,10 +174,11 @@ while running:
         admin_wallpaper = False  # Ensure it prints only one time per click
         
         script_dir = os.path.dirname(os.path.abspath(__file__))
+        desktop_script = os.path.join(script_dir, "brangdesktop.py")
         os.chdir(script_dir)
         
-        # 1. Launch the second file independently in the background
-        subprocess.Popen([sys.executable, "BrangDesktopTest.py"])
+        # 1. Launch the desktop app independently in the background
+        subprocess.Popen([sys.executable, desktop_script], cwd=script_dir)
         
         # 2. Kill the current game loop and shut down this program completely
         running = False
