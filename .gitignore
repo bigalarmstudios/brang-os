@@ -1,5 +1,9 @@
 ._sync_*
 .sync_*.db
 .vscode/
-__pychache__/
-*.pyc
+__pycache__/
+*.py[cod]
+.venv/
+files/
+programs/cache/
+programs/installedApps/
